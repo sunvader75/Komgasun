@@ -6,7 +6,11 @@ plugins {
 
 android {
     namespace = "com.sunvader.komgasun"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
     defaultConfig {
         applicationId = "com.sunvader.komgasun"
         minSdk = 24

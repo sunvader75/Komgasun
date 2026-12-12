@@ -18,4 +18,14 @@ internal object EpubPageTurn {
                 else EpubPagination.proportion(target.page, state.pageCount),
             chapterGeneration = if (crossing) state.chapterGeneration + 1 else state.chapterGeneration)
     }
+    fun slideDistance(viewportWidth: Int, density: Float): Float =
+        if (viewportWidth <= 0) 0f else (viewportWidth * 0.14f).coerceIn(36f * density, 72f * density)
+    fun dragOffset(direction: Int, progress: Float, slideDistance: Float): Float {
+        if (direction == 0 || slideDistance <= 0f) return 0f
+        val p = progress.coerceIn(0f, 1f)
+        val eased = 1f - (1f - p) * (1f - p)
+        return -direction * slideDistance * eased
+    }
+    fun exitOffset(direction: Int, slideDistance: Float): Float = -direction * slideDistance
+    fun enterOffset(direction: Int, slideDistance: Float): Float = direction * slideDistance
 }

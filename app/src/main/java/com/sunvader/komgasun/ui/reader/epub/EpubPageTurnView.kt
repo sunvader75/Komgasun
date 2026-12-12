@@ -44,6 +44,7 @@ class EpubPageTurnView(context: Context) : FrameLayout(context) {
         (40 * resources.displayMetrics.density).roundToInt(),
         (16 * resources.displayMetrics.density).roundToInt())
     private fun viewport() = readingInsets.viewport(width, height)
+    private fun slideDistance() = EpubPageTurn.slideDistance(reader.width, resources.displayMetrics.density)
 
     init {
         addView(reader, LayoutParams(-1, -1).apply {
@@ -74,7 +75,8 @@ class EpubPageTurnView(context: Context) : FrameLayout(context) {
                         waiting = false
                         visualPending = false
                         recoveryControls = false
-                        animateCover(0f) { resetTurn() }
+                        reader.translationX = EpubPageTurn.enterOffset(direction, slideDistance())
+                        animateTurn(toAlpha = 0f, toTranslationX = 0f) { resetTurn() }
                     }
                 })
                 reader.invalidate()
@@ -103,7 +105,8 @@ class EpubPageTurnView(context: Context) : FrameLayout(context) {
             // Only the requested destination owns this turn. A TOC/slider/configuration
             // change supersedes it, so its readiness must not wait for the obsolete target.
             if (!committing || target?.let { !samePosition(it, value) } != false) {
-                source = null; target = null; committing = false
+                source = null; target = null; committing = false; direction = 0
+                reader.translationX = 0f
             }
         }
         state = value
@@ -133,13 +136,25 @@ class EpubPageTurnView(context: Context) : FrameLayout(context) {
         return true
     }
 
-    private fun animateCover(to: Float, done: () -> Unit) {
+    private fun animateTurn(
+        toAlpha: Float,
+        toTranslationX: Float,
+        durationMs: Long = 180L,
+        showCover: Boolean = true,
+        done: () -> Unit,
+    ) {
         stopAnimation()
-        cover.visibility = VISIBLE
-        animator = ValueAnimator.ofFloat(cover.alpha, to).apply {
-            duration = 180L
+        val startAlpha = cover.alpha
+        val startTranslationX = reader.translationX
+        if (showCover) cover.visibility = VISIBLE
+        animator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = durationMs
             interpolator = DecelerateInterpolator()
-            addUpdateListener { cover.alpha = it.animatedValue as Float }
+            addUpdateListener {
+                val t = it.animatedValue as Float
+                if (showCover) cover.alpha = startAlpha + (toAlpha - startAlpha) * t
+                reader.translationX = startTranslationX + (toTranslationX - startTranslationX) * t
+            }
             addListener(object : AnimatorListenerAdapter() {
                 override fun onAnimationEnd(animation: Animator) {
                     animator = null
@@ -151,10 +166,17 @@ class EpubPageTurnView(context: Context) : FrameLayout(context) {
     }
 
     private fun settle(complete: Boolean) {
-        if (!complete) { resetTurn(); return }
+        if (!complete) {
+            if (reader.translationX != 0f) {
+                animateTurn(toAlpha = 0f, toTranslationX = 0f, durationMs = 120L, showCover = false) { resetTurn() }
+            } else {
+                resetTurn()
+            }
+            return
+        }
         reader.paginationPaused = true
         cover.alpha = 0f
-        animateCover(1f) {
+        animateTurn(toAlpha = 1f, toTranslationX = EpubPageTurn.exitOffset(direction, slideDistance())) {
             committing = true
             beginWait()
             // The live WebView remains behind an opaque cover until settled + visually ready.
@@ -179,7 +201,10 @@ class EpubPageTurnView(context: Context) : FrameLayout(context) {
                 if (source == null && abs(dx) > slop && abs(dx) > abs(event.y - startY)) {
                     prepare(if (dx < 0) 1 else -1)
                 }
-                if (source != null) progress = (-direction * dx / reader.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                if (source != null) {
+                    progress = (-direction * dx / reader.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                    reader.translationX = EpubPageTurn.dragOffset(direction, progress, slideDistance())
+                }
             }
             MotionEvent.ACTION_UP -> {
                 tracker?.addMovement(event)
@@ -208,7 +233,8 @@ class EpubPageTurnView(context: Context) : FrameLayout(context) {
         if (state == null) return
         stopAnimation()
         ++revision
-        source = null; target = null; committing = false
+        source = null; target = null; committing = false; direction = 0
+        reader.translationX = 0f
         beginWait()
         cover.alpha = 1f; cover.visibility = VISIBLE
     }
@@ -229,8 +255,9 @@ class EpubPageTurnView(context: Context) : FrameLayout(context) {
         ++revision
         stopAnimation()
         removeCallbacks(timeout)
-        source = null; target = null; committing = false
+        source = null; target = null; committing = false; direction = 0
         waiting = recover; visualPending = false; progress = 0f
+        reader.translationX = 0f
         recoveryControls = recover
         ignoreGesture = false
         reader.paginationPaused = false

@@ -31,4 +31,37 @@ class EpubPageTurnTest {
         assertEquals(0, EpubPageTurn.tapDirection(0.5f))
         assertEquals(1, EpubPageTurn.tapDirection(0.9f))
     }
+
+    @Test fun slideDistanceScalesWithViewportAndClampsToDpBounds() {
+        assertEquals(0f, EpubPageTurn.slideDistance(0, 2f), 0f)
+        assertEquals(0f, EpubPageTurn.slideDistance(-100, 2f), 0f)
+        // Narrow phone viewport: 14% of 400 = 56 < 36dp * 2 = 72 -> clamped to 72
+        assertEquals(72f, EpubPageTurn.slideDistance(400, 2f), 0.001f)
+        // Mid viewport: 14% of 800 = 112 inside [72, 144]
+        assertEquals(112f, EpubPageTurn.slideDistance(800, 2f), 0.001f)
+        // Wide tablet viewport: 14% of 1600 = 224 > 72dp * 2 = 144 -> clamped to 144
+        assertEquals(144f, EpubPageTurn.slideDistance(1600, 2f), 0.001f)
+    }
+
+    @Test fun dragOffsetFollowsDirectionWithSmoothEaseOutAndClamping() {
+        assertEquals(0f, EpubPageTurn.dragOffset(0, 0.5f, 100f), 0f)
+        assertEquals(0f, EpubPageTurn.dragOffset(1, 0f, 100f), 0f)
+        assertEquals(0f, EpubPageTurn.dragOffset(1, -0.5f, 100f), 0f)
+        // Forward (+1) moves left (negative); ease-out at 0.5 -> 1 - 0.25 = 0.75
+        assertEquals(-75f, EpubPageTurn.dragOffset(1, 0.5f, 100f), 0.001f)
+        assertEquals(-100f, EpubPageTurn.dragOffset(1, 1f, 100f), 0.001f)
+        assertEquals(-100f, EpubPageTurn.dragOffset(1, 1.5f, 100f), 0.001f)
+        // Backward (-1) moves right (positive)
+        assertEquals(75f, EpubPageTurn.dragOffset(-1, 0.5f, 100f), 0.001f)
+        assertEquals(100f, EpubPageTurn.dragOffset(-1, 1f, 100f), 0.001f)
+    }
+
+    @Test fun exitAndEnterOffsetsMatchDirectionAndStayZeroWhenNeutral() {
+        assertEquals(-80f, EpubPageTurn.exitOffset(1, 80f), 0f)
+        assertEquals(80f, EpubPageTurn.enterOffset(1, 80f), 0f)
+        assertEquals(80f, EpubPageTurn.exitOffset(-1, 80f), 0f)
+        assertEquals(-80f, EpubPageTurn.enterOffset(-1, 80f), 0f)
+        assertEquals(0f, EpubPageTurn.exitOffset(0, 80f), 0f)
+        assertEquals(0f, EpubPageTurn.enterOffset(0, 80f), 0f)
+    }
 }

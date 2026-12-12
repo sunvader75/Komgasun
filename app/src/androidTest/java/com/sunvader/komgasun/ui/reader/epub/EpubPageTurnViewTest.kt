@@ -66,7 +66,7 @@ class EpubPageTurnViewTest {
                 "META-INF/container.xml" to "<container xmlns='urn:oasis:names:tc:opendocument:xmlns:container'><rootfiles><rootfile full-path='book.opf'/></rootfiles></container>",
                 "book.opf" to "<package xmlns='http://www.idpf.org/2007/opf'><manifest><item id='a' href='a.html' media-type='text/html'/><item id='b' href='b.html' media-type='text/html'/></manifest><spine><itemref idref='a'/><itemref idref='b'/></spine></package>",
                 "a.html" to html, "b.html" to html)
-            ZipOutputStream(file.outputStream()).use { zip -> entries.forEach { (name, text) ->
+            ZipOutputStream(file.outputStream()).use { zip -> entries.forEach { [name, text] ->
                 zip.putNextEntry(ZipEntry(name)); zip.write(text.toByteArray()); zip.closeEntry()
             } }
             val state = mutableStateOf(EpubReaderUiState(isLoading = false, isReady = true,
@@ -158,7 +158,7 @@ class EpubPageTurnViewTest {
                 "book.opf" to "<package xmlns='http://www.idpf.org/2007/opf'><manifest><item id='a' href='a.html' media-type='text/html'/><item id='b' href='b.html' media-type='text/html'/></manifest><spine><itemref idref='a'/><itemref idref='b'/></spine></package>",
                 "a.html" to html, "b.html" to html
             )
-            ZipOutputStream(file.outputStream()).use { zip -> entries.forEach { (name, text) ->
+            ZipOutputStream(file.outputStream()).use { zip -> entries.forEach { [name, text] ->
                 zip.putNextEntry(ZipEntry(name)); zip.write(text.toByteArray()); zip.closeEntry()
             } }
             val state = mutableStateOf(EpubReaderUiState(isLoading = false, isReady = true,
@@ -263,19 +263,64 @@ class EpubPageTurnViewTest {
             awaitTransition()
             val before = state.value
             val completed = moves
-            drag(.5f, .4f, 1000)
-            compose.mainClock.advanceTimeBy(1500)
+            // Verify forward drag shifts reader left without scaling, then snaps back cleanly on cancel.
+            compose.runOnIdle {
+                val start = android.os.SystemClock.uptimeMillis()
+                fun send(action: Int, x: Float, elapsed: Long) {
+                    val event = android.view.MotionEvent.obtain(start, start + elapsed,
+                        action, sheet.width * x, sheet.height * .5f, 0)
+                    sheet.dispatchTouchEvent(event)
+                    event.recycle()
+                }
+                send(android.view.MotionEvent.ACTION_DOWN, .5f, 0)
+                send(android.view.MotionEvent.ACTION_MOVE, .35f, 200)
+                assertTrue("Forward drag must shift reader left", sheet.reader.translationX < 0f)
+                assertEquals(1f, sheet.reader.scaleX, 0f)
+                assertEquals(1f, sheet.reader.scaleY, 0f)
+                send(android.view.MotionEvent.ACTION_UP, .4f, 1000)
+            }
+            compose.waitUntil(5000) {
+                var settled = false
+                compose.runOnIdle { settled = sheet.reader.translationX == 0f }
+                settled
+            }
             compose.runOnIdle { assertEquals(before, state.value); assertEquals(completed, moves) }
+            // Verify backward drag shifts reader right without scaling, then resets on cancel.
+            drag(.9f, .1f)
+            compose.waitUntil(10000) { state.value.page == 1 }
+            awaitTransition()
+            compose.runOnIdle {
+                assertEquals(0f, sheet.reader.translationX, 0f)
+                val start = android.os.SystemClock.uptimeMillis()
+                fun send(action: Int, x: Float, elapsed: Long) {
+                    val event = android.view.MotionEvent.obtain(start, start + elapsed,
+                        action, sheet.width * x, sheet.height * .5f, 0)
+                    sheet.dispatchTouchEvent(event)
+                    event.recycle()
+                }
+                send(android.view.MotionEvent.ACTION_DOWN, .5f, 0)
+                send(android.view.MotionEvent.ACTION_MOVE, .65f, 200)
+                assertTrue("Backward drag must shift reader right", sheet.reader.translationX > 0f)
+                assertEquals(1f, sheet.reader.scaleX, 0f)
+                assertEquals(1f, sheet.reader.scaleY, 0f)
+                send(android.view.MotionEvent.ACTION_CANCEL, .65f, 250)
+                assertEquals(0f, sheet.reader.translationX, 0f)
+            }
+            drag(.1f, .9f)
+            compose.waitUntil(10000) { state.value.page == 0 }
+            awaitTransition()
+            val afterReset = state.value
+            val completedAfterReset = moves
             reader.performTouchInput { swipeUp() }
-            compose.runOnIdle { assertEquals(before, state.value); assertEquals(completed, moves); assertEquals(1, taps) }
+            compose.runOnIdle { assertEquals(afterReset, state.value); assertEquals(completedAfterReset, moves); assertEquals(1, taps) }
             compose.runOnIdle { state.value = state.value.copy(proportion = 1.0) }
             compose.waitUntil(5000) { state.value.page == state.value.pageCount - 1 }
             drag(.9f, .1f)
             compose.waitUntil(10000) { state.value.currentChapterIndex == 1 && state.value.pageCount > 1 }
-            compose.runOnIdle { assertEquals(0, state.value.page); assertEquals(completed + 1, moves) }
+            compose.runOnIdle { assertEquals(0, state.value.page); assertEquals(completedAfterReset + 1, moves) }
             drag(.1f, .9f)
             compose.waitUntil(10000) { state.value.currentChapterIndex == 0 && state.value.pageCount > 1 && state.value.page == state.value.pageCount - 1 }
-            compose.runOnIdle { assertEquals(completed + 2, moves); assertEquals(1, taps) }
+            compose.runOnIdle { assertEquals(completedAfterReset + 2, moves); assertEquals(1, taps) }
         } finally { file.delete() }
     }
 }

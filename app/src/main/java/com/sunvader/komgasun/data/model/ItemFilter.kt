@@ -68,3 +68,28 @@ fun LibraryDto.matchesFilters(filters: Set<ItemFilter>): Boolean {
     return active.isEmpty() || active.any { this.matchesFilter(it) }
 }
 
+/** Comprueba si la serie coincide con la consulta en título, nombre, resumen, editorial, géneros o etiquetas. */
+fun SeriesDto.matchesSearch(query: String): Boolean {
+    val needle = query.trim().lowercase()
+    if (needle.isEmpty()) return true
+    return name.lowercase().contains(needle) ||
+        metadata.title.lowercase().contains(needle) ||
+        metadata.summary.lowercase().contains(needle) ||
+        metadata.publisher.lowercase().contains(needle) ||
+        metadata.genres.any { it.lowercase().contains(needle) } ||
+        metadata.tags.any { it.lowercase().contains(needle) }
+}
+
+/** Comprueba si el libro coincide con la consulta en título, nombre, serie, resumen, autores o etiquetas. */
+fun BookDto.matchesSearch(query: String): Boolean {
+    val needle = query.trim().lowercase()
+    if (needle.isEmpty()) return true
+    return name.lowercase().contains(needle) ||
+        seriesTitle.lowercase().contains(needle) ||
+        metadata.title.lowercase().contains(needle) ||
+        metadata.number.lowercase().contains(needle) ||
+        metadata.summary.lowercase().contains(needle) ||
+        metadata.authors.any { it.name.lowercase().contains(needle) } ||
+        metadata.tags.any { it.lowercase().contains(needle) }
+}
+

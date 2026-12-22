@@ -91,6 +91,24 @@ class KomgaRepository(
         return apiClient.getSeries(config, libraryId)
     }
 
+    /** Busca series en todas las bibliotecas usando el índice del servidor Komga. */
+    suspend fun searchSeries(query: String): Result<List<SeriesDto>> {
+        val config = getActiveConfig() ?: return Result.failure(IOException("Sesión no iniciada"))
+        return apiClient.searchSeries(config, query)
+    }
+
+    /** Busca libros y cómics en todas las bibliotecas usando el índice del servidor Komga. */
+    suspend fun searchBooks(query: String): Result<List<BookDto>> {
+        val config = getActiveConfig() ?: return Result.failure(IOException("Sesión no iniciada"))
+        val overrides = _recentProgress.value
+        return apiClient.searchBooks(config, query).map { list ->
+            list.map { book ->
+                val override = overrides[book.id]
+                if (override != null) book.copy(readProgress = override) else book
+            }
+        }
+    }
+
     /**
      * Obtiene hasta 500 libros, aplica las sustituciones recientes de readProgress y añade resúmenes EPUB.
      * Sin sesión devuelve fallo; conserva fallos de la API, pero los errores de enriquecimiento se propagan.

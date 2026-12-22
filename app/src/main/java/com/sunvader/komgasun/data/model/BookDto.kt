@@ -33,11 +33,19 @@ data class BookMediaDto(
 )
 
 @Serializable
+data class AuthorDto(
+    val name: String = "",
+    val role: String = ""
+)
+
+@Serializable
 data class BookMetadataDto(
     val title: String = "",
     val number: String = "",
     val releaseDate: String? = null,
-    val summary: String = ""
+    val summary: String = "",
+    val authors: List<AuthorDto> = emptyList(),
+    val tags: List<String> = emptyList()
 )
 
 enum class BookType {

@@ -22,10 +22,12 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -36,6 +38,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -69,6 +72,7 @@ import com.sunvader.komgasun.data.model.ItemFilter
 import com.sunvader.komgasun.data.model.SeriesDto
 import com.sunvader.komgasun.data.model.SeriesSortOrder
 import com.sunvader.komgasun.data.model.matchesFilters
+import com.sunvader.komgasun.data.model.matchesSearch
 import com.sunvader.komgasun.data.model.sortedByOrder
 import com.sunvader.komgasun.data.remote.KomgaApiClient
 import com.sunvader.komgasun.ui.common.EmptyView
@@ -99,10 +103,11 @@ fun SeriesScreen(
     var showSortMenu by remember { mutableStateOf(false) }
     var seriesToDelete by remember { mutableStateOf<SeriesDto?>(null) }
     var showEmptyTrashDialog by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
 
-    val filteredSeries = remember(state.seriesList, state.selectedFilters, state.sortOrder, state.randomSeed) {
+    val filteredSeries = remember(state.seriesList, state.selectedFilters, state.sortOrder, state.randomSeed, searchQuery) {
         state.seriesList
-            .filter { it.matchesFilters(state.selectedFilters) }
+            .filter { it.matchesFilters(state.selectedFilters) && it.matchesSearch(searchQuery) }
             .sortedByOrder(state.sortOrder, state.randomSeed)
     }
 
@@ -259,6 +264,25 @@ fun SeriesScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                placeholder = { Text("Filtrar series por título, editorial, género o etiqueta...") },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(Icons.Default.Close, contentDescription = "Limpiar búsqueda")
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp)
+            )
+
             FilterChipsRow(
                 selectedFilters = state.selectedFilters,
                 onToggleFilter = viewModel::toggleFilter,

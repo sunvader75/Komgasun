@@ -191,6 +191,48 @@ class KomgaApiClient(
         }
     }
 
+    /** Busca series en Komga por título, colección, editorial, etiquetas u otros metadatos indexados. */
+    suspend fun searchSeries(config: ServerConfig, query: String, size: Int = 50): Result<List<SeriesDto>> = withContext(Dispatchers.IO) {
+        val baseUrl = config.serverUrl.trim().removeSuffix("/")
+        val encoded = java.net.URLEncoder.encode(query.trim(), Charsets.UTF_8.name())
+        val url = "$baseUrl/api/v1/series?search=$encoded&size=$size"
+        val request = buildRequest(url, config)
+
+        try {
+            okHttpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    return@withContext Result.failure(IOException("HTTP ${response.code}: ${response.message}"))
+                }
+                val body = response.body.string()
+                val page = json.decodeFromString<PageResponseDto<SeriesDto>>(body)
+                Result.success(page.content)
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /** Busca libros y cómics en Komga por título, autor, colección, resumen u otros metadatos indexados. */
+    suspend fun searchBooks(config: ServerConfig, query: String, size: Int = 50): Result<List<BookDto>> = withContext(Dispatchers.IO) {
+        val baseUrl = config.serverUrl.trim().removeSuffix("/")
+        val encoded = java.net.URLEncoder.encode(query.trim(), Charsets.UTF_8.name())
+        val url = "$baseUrl/api/v1/books?search=$encoded&size=$size"
+        val request = buildRequest(url, config)
+
+        try {
+            okHttpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    return@withContext Result.failure(IOException("HTTP ${response.code}: ${response.message}"))
+                }
+                val body = response.body.string()
+                val page = json.decodeFromString<PageResponseDto<BookDto>>(body)
+                Result.success(page.content)
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     /**
      * Reúne todas las páginas de libros en curso, solicitadas en bloques de 500 desde el índice cero.
      * Devuelve fallos HTTP, IOException o SerializationException en Result, sin resultados parciales;

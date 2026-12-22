@@ -6,8 +6,13 @@ import com.sunvader.komgasun.KomgasunApp
 import com.sunvader.komgasun.data.model.BookDto
 import com.sunvader.komgasun.data.model.ItemFilter
 import com.sunvader.komgasun.data.model.LibraryDto
+import com.sunvader.komgasun.data.model.SeriesDto
 import com.sunvader.komgasun.data.model.ServerType
 import com.sunvader.komgasun.data.repository.KomgaRepository
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,7 +31,12 @@ data class LibrariesUiState(
     val activeServerType: ServerType = ServerType.LOCAL,
     val localUrl: String = "",
     val remoteUrl: String = "",
-    val activeUrl: String = ""
+    val activeUrl: String = "",
+    val searchQuery: String = "",
+    val isSearching: Boolean = false,
+    val searchSeriesResults: List<SeriesDto> = emptyList(),
+    val searchBookResults: List<BookDto> = emptyList(),
+    val searchError: String? = null
 )
 
 class LibrariesViewModel(
@@ -36,6 +46,7 @@ class LibrariesViewModel(
     private val _uiState = MutableStateFlow(LibrariesUiState())
     val uiState: StateFlow<LibrariesUiState> = _uiState.asStateFlow()
     private var progressRevision = 0
+    private var searchJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -88,6 +99,48 @@ class LibrariesViewModel(
         viewModelScope.launch {
             repository.preferencesManager.saveLibrariesFilter(cleaned)
         }
+    }
+
+    /** Actualiza la búsqueda con un retardo breve para filtrar series y libros a medida que se escribe. */
+    fun updateSearchQuery(query: String) {
+        _uiState.update { it.copy(searchQuery = query) }
+        searchJob?.cancel()
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) {
+            _uiState.update {
+                it.copy(
+                    isSearching = false,
+                    searchSeriesResults = emptyList(),
+                    searchBookResults = emptyList(),
+                    searchError = null
+                )
+            }
+            return
+        }
+        searchJob = viewModelScope.launch {
+            _uiState.update { it.copy(isSearching = true, searchError = null) }
+            delay(250)
+            val (seriesResult, booksResult) = coroutineScope {
+                val seriesDeferred = async { repository.searchSeries(trimmed) }
+                val booksDeferred = async { repository.searchBooks(trimmed) }
+                seriesDeferred.await() to booksDeferred.await()
+            }
+            val firstError = seriesResult.exceptionOrNull() ?: booksResult.exceptionOrNull()
+            _uiState.update {
+                it.copy(
+                    isSearching = false,
+                    searchSeriesResults = seriesResult.getOrDefault(emptyList()),
+                    searchBookResults = booksResult.getOrDefault(emptyList()),
+                    searchError = if (seriesResult.isFailure && booksResult.isFailure) {
+                        firstError?.localizedMessage ?: "Error al buscar en las bibliotecas"
+                    } else null
+                )
+            }
+        }
+    }
+
+    fun clearSearch() {
+        updateSearchQuery("")
     }
 
     /**

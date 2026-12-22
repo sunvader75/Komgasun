@@ -21,5 +21,8 @@ data class SeriesMetadataDto(
     val status: String = "",
     val title: String = "",
     val summary: String = "",
+    val publisher: String = "",
+    val genres: List<String> = emptyList(),
+    val tags: List<String> = emptyList(),
     val totalBookCount: Int? = null
 )

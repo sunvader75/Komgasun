@@ -84,6 +84,9 @@ private fun AppNavigationGraph(startKey: NavKey) {
                     onLibraryClick = { libId, libName ->
                         backStack.add(SeriesNavKey(libId, libName))
                     },
+                    onSeriesClick = { seriesId, seriesTitle, libId ->
+                        backStack.add(BooksNavKey(seriesId, seriesTitle, libId))
+                    },
                     onLogout = {
                         backStack.clear()
                         backStack.add(LoginNavKey)

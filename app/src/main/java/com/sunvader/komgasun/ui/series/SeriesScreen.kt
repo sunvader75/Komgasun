@@ -130,7 +130,7 @@ fun SeriesScreen(
             onDismissRequest = { seriesToDelete = null },
             title = { Text(stringResource(R.string.delete_series)) },
             text = {
-                Text("¿Eliminar todos los archivos de '$title'? Se borrarán físicamente del servidor los cómics de esta serie. Quedarán como no disponibles hasta vaciar la papelera.")
+                Text("¿Eliminar los archivos de '$title'? Se borrarán del servidor y quedarán no disponibles hasta vaciar la papelera.")
             },
             confirmButton = {
                 TextButton(
@@ -163,7 +163,7 @@ fun SeriesScreen(
             onDismissRequest = { showEmptyTrashDialog = false },
             title = { Text(stringResource(R.string.empty_trash)) },
             text = {
-                Text("¿Vaciar papelera de la biblioteca '$libraryName'? Se eliminarán definitivamente de la base de datos todos los elementos marcados como no disponibles.")
+                Text("¿Vaciar papelera de '$libraryName'? Los elementos no disponibles se eliminarán definitivamente.")
             },
             confirmButton = {
                 TextButton(
@@ -286,20 +286,14 @@ fun SeriesScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = libraryName.ifBlank { stringResource(R.string.series) },
                             style = MaterialTheme.typography.headlineSmall,
                             color = MaterialTheme.colorScheme.onBackground,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
                         )
-                        Text(
-                            text = "${filteredSeries.size} ${stringResource(R.string.series).lowercase()}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (state.sortOrder == SeriesSortOrder.RANDOM) {
                             IconButton(onClick = viewModel::reshuffle) {
@@ -357,7 +351,7 @@ fun SeriesScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
-                placeholder = { Text("Filtrar series por título, editorial, género o etiqueta...") },
+                placeholder = { Text("Buscar...") },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
@@ -398,7 +392,7 @@ fun SeriesScreen(
                         message = if (state.seriesList.isEmpty()) {
                             stringResource(R.string.empty_series)
                         } else {
-                            "No hay series que coincidan con el filtro seleccionado"
+                            "Sin resultados"
                         },
                         modifier = Modifier.weight(1f)
                     )

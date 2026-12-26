@@ -133,8 +133,8 @@ fun LibrariesScreen(
         viewModel.setBookReadStatus(book, completed) { result ->
             scope.launch {
                 snackbarHostState.showSnackbar(
-                    if (result.isSuccess) "Estado sincronizado con Komga"
-                    else "No se pudo sincronizar: ${result.exceptionOrNull()?.localizedMessage}"
+                    if (result.isSuccess) "Estado actualizado"
+                    else "Error al actualizar: ${result.exceptionOrNull()?.localizedMessage}"
                 )
             }
         }
@@ -147,7 +147,7 @@ fun LibrariesScreen(
             onDismissRequest = { bookToDelete = null },
             title = { Text(stringResource(R.string.delete_file)) },
             text = {
-                Text("¿Eliminar archivo de '$title'? Esta acción eliminará físicamente el archivo del cómic del servidor. Quedará como no disponible hasta vaciar la papelera.")
+                Text("¿Eliminar el archivo de '$title'? Se borrará del servidor y quedará no disponible hasta vaciar la papelera.")
             },
             confirmButton = {
                 TextButton(
@@ -197,7 +197,7 @@ fun LibrariesScreen(
             onSaveUrls = { local, remote, active ->
                 viewModel.saveServerUrls(local, remote, active) {
                     scope.launch {
-                        snackbarHostState.showSnackbar("Direcciones de servidor guardadas")
+                        snackbarHostState.showSnackbar("Direcciones guardadas")
                     }
                 }
             }
@@ -210,7 +210,7 @@ fun LibrariesScreen(
             onDismissRequest = { libraryToEmptyTrash = null },
             title = { Text(stringResource(R.string.empty_trash)) },
             text = {
-                Text("¿Vaciar papelera de la biblioteca '${target.name}'? Se eliminarán definitivamente de la base de datos de Komga todos los elementos marcados como no disponibles.")
+                Text("¿Vaciar papelera de '${target.name}'? Los elementos no disponibles se eliminarán definitivamente.")
             },
             confirmButton = {
                 TextButton(
@@ -243,7 +243,7 @@ fun LibrariesScreen(
             onDismissRequest = { showEmptyAllDialog = false },
             title = { Text(stringResource(R.string.empty_trash_all)) },
             text = {
-                Text("¿Vaciar la papelera de todas las bibliotecas? Se purgarán permanentemente de la base de datos todos los elementos eliminados o no disponibles.")
+                Text("¿Vaciar todas las papeleras? Los elementos no disponibles se eliminarán definitivamente.")
             },
             confirmButton = {
                 TextButton(
@@ -252,7 +252,7 @@ fun LibrariesScreen(
                         viewModel.emptyTrashAll { res ->
                             scope.launch {
                                 if (res.isSuccess) {
-                                    snackbarHostState.showSnackbar("Todas las papeleras fueron vaciadas")
+                                    snackbarHostState.showSnackbar("Papeleras vaciadas")
                                 } else {
                                     snackbarHostState.showSnackbar("Error al vaciar: ${res.exceptionOrNull()?.localizedMessage}")
                                 }
@@ -276,7 +276,7 @@ fun LibrariesScreen(
             onDismissRequest = { showThemeDialog = false },
             title = {
                 Text(
-                    text = "Tema de la aplicación",
+                    text = "Tema",
                     style = MaterialTheme.typography.titleLarge
                 )
             },
@@ -327,7 +327,7 @@ fun LibrariesScreen(
             onDismissRequest = { showLogoutDialog = false },
             title = { Text(stringResource(R.string.logout)) },
             text = {
-                Text("¿Cerrar la sesión actual en Komgasun?")
+                Text("¿Cerrar sesión?")
             },
             confirmButton = {
                 TextButton(
@@ -420,8 +420,7 @@ fun LibrariesScreen(
                                     ) {
                                         item {
                                             EditorialSectionHeader(
-                                                title = "Continuar leyendo",
-                                                meta = if (state.inProgressBooks.isNotEmpty()) "${state.inProgressBooks.size} en curso" else null
+                                                title = "Continuar leyendo"
                                             )
                                         }
                                         item {
@@ -435,7 +434,7 @@ fun LibrariesScreen(
                                                     modifier = Modifier.fillMaxWidth().height(160.dp)
                                                 )
                                                 state.inProgressBooks.isEmpty() -> Text(
-                                                    text = "No hay libros ni cómics en progreso",
+                                                    text = "Nada en curso",
                                                     style = MaterialTheme.typography.bodyMedium,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
@@ -478,8 +477,7 @@ fun LibrariesScreen(
 
                                         item {
                                             EditorialSectionHeader(
-                                                title = stringResource(R.string.libraries),
-                                                meta = "${state.libraries.size}"
+                                                title = stringResource(R.string.libraries)
                                             )
                                         }
 
@@ -561,8 +559,7 @@ fun LibrariesScreen(
                             ) {
                                 item {
                                     EditorialSectionHeader(
-                                        title = "Continuar leyendo",
-                                        meta = if (state.inProgressBooks.isNotEmpty()) "${state.inProgressBooks.size} en curso" else null
+                                        title = "Continuar leyendo"
                                     )
                                 }
                                 item {
@@ -576,7 +573,7 @@ fun LibrariesScreen(
                                             modifier = Modifier.fillMaxWidth().height(160.dp)
                                         )
                                         state.inProgressBooks.isEmpty() -> Text(
-                                            text = "No hay libros ni cómics en progreso",
+                                            text = "Nada en curso",
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -603,8 +600,7 @@ fun LibrariesScreen(
                                 }
                                 item {
                                     EditorialSectionHeader(
-                                        title = stringResource(R.string.libraries),
-                                        meta = "${state.libraries.size}"
+                                        title = stringResource(R.string.libraries)
                                     )
                                 }
                                 if (state.libraries.isEmpty()) {
@@ -752,7 +748,7 @@ private fun EditorialTabletRail(
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             RailNavItem(
-                label = "Todas las bibliotecas",
+                label = "Todas",
                 selected = selectedLibraryId == null,
                 onClick = onSelectAllLibraries
             )
@@ -777,7 +773,7 @@ private fun EditorialTabletRail(
         )
         RailFooterAction(
             icon = Icons.Default.Refresh,
-            label = "Sincronizar con Komga",
+            label = "Sincronizar",
             onClick = onSync
         )
         RailFooterAction(

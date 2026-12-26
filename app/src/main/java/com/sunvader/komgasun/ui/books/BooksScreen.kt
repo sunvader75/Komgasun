@@ -125,7 +125,7 @@ fun BooksScreen(
             onDismissRequest = { bookToDelete = null },
             title = { Text(stringResource(R.string.delete_file)) },
             text = {
-                Text("¿Eliminar archivo de '$title'? Esta acción eliminará físicamente el archivo del cómic del servidor. Quedará como no disponible hasta vaciar la papelera.")
+                Text("¿Eliminar el archivo de '$title'? Se borrará del servidor y quedará no disponible hasta vaciar la papelera.")
             },
             confirmButton = {
                 TextButton(
@@ -158,7 +158,7 @@ fun BooksScreen(
             onDismissRequest = { showDeleteSeriesDialog = false },
             title = { Text(stringResource(R.string.delete_series)) },
             text = {
-                Text("¿Eliminar todos los archivos de la serie '$seriesTitle'? Se borrarán del servidor los archivos de todos sus libros. Quedarán como no disponibles hasta vaciar la papelera.")
+                Text("¿Eliminar los archivos de '$seriesTitle'? Se borrarán del servidor y quedarán no disponibles hasta vaciar la papelera.")
             },
             confirmButton = {
                 TextButton(
@@ -191,7 +191,7 @@ fun BooksScreen(
             onDismissRequest = { showEmptyTrashDialog = false },
             title = { Text(stringResource(R.string.empty_trash)) },
             text = {
-                Text("¿Vaciar papelera de la biblioteca? Se eliminarán definitivamente de la base de datos todos los elementos marcados como no disponibles.")
+                Text("¿Vaciar papelera? Los elementos no disponibles se eliminarán definitivamente.")
             },
             confirmButton = {
                 TextButton(
@@ -317,7 +317,7 @@ fun BooksScreen(
                         message = if (state.books.isEmpty()) {
                             stringResource(R.string.empty_books)
                         } else {
-                            "No hay libros que coincidan con el filtro seleccionado"
+                            "Sin resultados"
                         },
                         modifier = Modifier.weight(1f)
                     )
@@ -343,8 +343,8 @@ fun BooksScreen(
                                     viewModel.setBookReadStatus(book, completed) { result ->
                                         scope.launch {
                                             snackbarHostState.showSnackbar(
-                                                if (result.isSuccess) "Estado sincronizado con Komga"
-                                                else "No se pudo sincronizar: ${result.exceptionOrNull()?.localizedMessage}"
+                                                if (result.isSuccess) "Estado actualizado"
+                                                else "Error al actualizar: ${result.exceptionOrNull()?.localizedMessage}"
                                             )
                                         }
                                     }

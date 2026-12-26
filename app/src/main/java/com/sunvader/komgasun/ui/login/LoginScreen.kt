@@ -105,14 +105,6 @@ fun LoginScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
-
-            Text(
-                text = stringResource(R.string.login_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
             Spacer(modifier = Modifier.height(24.dp))
 
             Card(
@@ -130,12 +122,6 @@ fun LoginScreen(
                         .padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Text(
-                        text = "Tipo de conexión:",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
                     val chipColors = FilterChipDefaults.filterChipColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                         labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -198,15 +184,7 @@ fun LoginScreen(
                     OutlinedTextField(
                         value = state.serverUrl,
                         onValueChange = viewModel::onServerUrlChange,
-                        label = {
-                            Text(
-                                if (state.activeServerType == ServerType.LOCAL) {
-                                    stringResource(R.string.server_url) + " - Local"
-                                } else {
-                                    stringResource(R.string.server_url) + " - Tailscale"
-                                }
-                            )
-                        },
+                        label = { Text(stringResource(R.string.server_url)) },
                         placeholder = {
                             Text(
                                 if (state.activeServerType == ServerType.LOCAL) {
@@ -220,15 +198,6 @@ fun LoginScreen(
                             Icon(
                                 imageVector = if (state.activeServerType == ServerType.LOCAL) Icons.Default.Wifi else Icons.Default.VpnKey,
                                 contentDescription = null
-                            )
-                        },
-                        supportingText = {
-                            Text(
-                                if (state.activeServerType == ServerType.LOCAL) {
-                                    "IP en red local WiFi (casa)"
-                                } else {
-                                    "IP o nombre Tailscale (fuera de casa)"
-                                }
                             )
                         },
                         singleLine = true,

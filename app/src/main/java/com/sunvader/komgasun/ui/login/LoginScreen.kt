@@ -1,5 +1,7 @@
 package com.sunvader.komgasun.ui.login
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,10 +32,12 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -54,6 +58,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sunvader.komgasun.R
 import com.sunvader.komgasun.data.model.ServerType
+import com.sunvader.komgasun.ui.common.EditorialBookmarkMark
 
 /**
  * Vincula el formulario al estado del ViewModel respetando el ciclo de vida.
@@ -74,6 +79,7 @@ fun LoginScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -84,21 +90,22 @@ fun LoginScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.MenuBook,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(72.dp)
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                EditorialBookmarkMark(
+                    modifier = Modifier.size(width = 16.dp, height = 28.dp),
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+            }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
+            Spacer(modifier = Modifier.height(6.dp))
 
             Text(
                 text = stringResource(R.string.login_subtitle),
@@ -110,10 +117,12 @@ fun LoginScreen(
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                )
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
             ) {
                 Column(
                     modifier = Modifier
@@ -127,6 +136,27 @@ fun LoginScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
+                    val chipColors = FilterChipDefaults.filterChipColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                        selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary
+                    )
+                    val chipBorder = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = false,
+                        borderColor = MaterialTheme.colorScheme.outlineVariant,
+                        selectedBorderColor = MaterialTheme.colorScheme.primary,
+                        borderWidth = 1.dp
+                    )
+                    val fieldColors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary
+                    )
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -134,6 +164,9 @@ fun LoginScreen(
                         FilterChip(
                             selected = state.activeServerType == ServerType.LOCAL,
                             onClick = { viewModel.onServerTypeSelect(ServerType.LOCAL) },
+                            shape = RoundedCornerShape(999.dp),
+                            colors = chipColors,
+                            border = chipBorder,
                             label = { Text(stringResource(R.string.server_type_local)) },
                             leadingIcon = {
                                 Icon(
@@ -147,6 +180,9 @@ fun LoginScreen(
                         FilterChip(
                             selected = state.activeServerType == ServerType.REMOTE,
                             onClick = { viewModel.onServerTypeSelect(ServerType.REMOTE) },
+                            shape = RoundedCornerShape(999.dp),
+                            colors = chipColors,
+                            border = chipBorder,
                             label = { Text(stringResource(R.string.server_type_remote)) },
                             leadingIcon = {
                                 Icon(
@@ -200,6 +236,8 @@ fun LoginScreen(
                             keyboardType = KeyboardType.Uri,
                             imeAction = ImeAction.Next
                         ),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = fieldColors,
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -215,6 +253,8 @@ fun LoginScreen(
                             keyboardType = KeyboardType.Email,
                             imeAction = ImeAction.Next
                         ),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = fieldColors,
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -245,6 +285,8 @@ fun LoginScreen(
                                 viewModel.login(onLoginSuccess)
                             }
                         ),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = fieldColors,
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -264,7 +306,7 @@ fun LoginScreen(
                             viewModel.login(onLoginSuccess)
                         },
                         enabled = !state.isLoading,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(999.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp)

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -141,7 +142,7 @@ fun EditorialResumeCard(
   val fraction = readingStatus.fraction ?: 0f
 
   Surface(
-    modifier = modifier.clickable(onClick = onClick),
+    modifier = modifier.heightIn(min = 114.dp).clickable(onClick = onClick),
     shape = RoundedCornerShape(10.dp),
     color = MaterialTheme.colorScheme.surfaceContainerLowest,
     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -177,6 +178,7 @@ fun EditorialResumeCard(
           text = "$seriesLabel · ${book.formatBadge()}",
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
+          minLines = 1,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
@@ -184,6 +186,7 @@ fun EditorialResumeCard(
           text = title,
           style = MaterialTheme.typography.titleMedium,
           color = MaterialTheme.colorScheme.onSurface,
+          minLines = 2,
           maxLines = 2,
           overflow = TextOverflow.Ellipsis,
         )
@@ -204,6 +207,7 @@ fun EditorialResumeCard(
             text = readingStatus.detail ?: "En lectura",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            minLines = 1,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),

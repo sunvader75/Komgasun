@@ -3,11 +3,11 @@ package com.sunvader.komgasun.ui.libraries
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,14 +30,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.CollectionsBookmark
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.AlertDialog
@@ -48,11 +44,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -84,35 +75,21 @@ import com.sunvader.komgasun.R
 import com.sunvader.komgasun.data.model.BookDto
 import com.sunvader.komgasun.data.model.LibraryDto
 import com.sunvader.komgasun.data.model.ServerType
-import com.sunvader.komgasun.data.model.matchesFilters
-import com.sunvader.komgasun.ui.books.BookGridItem
 import com.sunvader.komgasun.ui.common.EditorialBookmarkMark
 import com.sunvader.komgasun.ui.common.EditorialLayoutMode
 import com.sunvader.komgasun.ui.common.EditorialResumeCard
 import com.sunvader.komgasun.ui.common.EditorialSectionHeader
-import com.sunvader.komgasun.ui.common.EmptyView
 import com.sunvader.komgasun.ui.common.ErrorView
-import com.sunvader.komgasun.ui.common.FilterChipsRow
 import com.sunvader.komgasun.ui.common.LoadingView
 import com.sunvader.komgasun.ui.common.ServerSwitchDialog
 import com.sunvader.komgasun.ui.common.editorialDeskColumns
-import com.sunvader.komgasun.ui.series.SeriesGridItem
 import com.sunvader.komgasun.ui.series.SeriesScreen
 import kotlinx.coroutines.launch
 
-private enum class CompactHomeTab(
-    val label: String,
-    val icon: ImageVector
-) {
-    HOME("Inicio", Icons.Default.Home),
-    LIBRARIES("Bibliotecas", Icons.Default.CollectionsBookmark),
-    SEARCH("Buscar", Icons.Default.Search)
-}
-
 /**
- * Presenta las bibliotecas filtradas y las lecturas en curso con estados de carga/error separados.
+ * Presenta las bibliotecas y las lecturas en curso con estados de carga/error separados.
  * En tablets (>= 840dp) muestra una distribución maestro-detalle con carril lateral permanente;
- * en móviles (< 840dp) muestra una distribución editorial de una mano con barra inferior.
+ * en móviles (< 840dp) muestra una distribución editorial de una mano centrada en Inicio.
  * Recoge el estado con el ciclo de vida y actualiza las lecturas al reanudarse.
  * Confirma las operaciones destructivas y muestra sus resultados; delega la sesión y las URL
  * en el ViewModel. [onLogout] se ejecuta tras cerrar sesión, [onLibraryClick] entrega ID y nombre
@@ -129,10 +106,6 @@ fun LibrariesScreen(
     viewModel: LibrariesViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val filteredLibraries = state.libraries.filter { it.matchesFilters(state.selectedFilters) }
-    val filteredSearchSeries = state.searchSeriesResults.filter { it.matchesFilters(state.selectedFilters) }
-    val filteredSearchBooks = state.searchBookResults.filter { it.matchesFilters(state.selectedFilters) }
-    val isSearchActive = state.searchQuery.isNotBlank()
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -147,7 +120,6 @@ fun LibrariesScreen(
     var showServerDialog by remember { mutableStateOf(false) }
     var showLogoutDialog by remember { mutableStateOf(false) }
     var selectedLibraryId by rememberSaveable { mutableStateOf<String?>(null) }
-    var compactTab by rememberSaveable { mutableStateOf(CompactHomeTab.HOME) }
 
     val selectedLibrary = remember(state.libraries, selectedLibraryId) {
         state.libraries.firstOrNull { it.id == selectedLibraryId }
@@ -371,248 +343,23 @@ fun LibrariesScreen(
                                 showTopBar = false
                             )
                         } else {
-                            Column(modifier = Modifier.fillMaxSize()) {
-                                EditorialSearchField(
-                                    query = state.searchQuery,
-                                    onQueryChange = viewModel::updateSearchQuery,
-                                    onClear = viewModel::clearSearch,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 20.dp, vertical = 12.dp)
-                                )
-
-                                FilterChipsRow(
-                                    selectedFilters = state.selectedFilters,
-                                    onToggleFilter = viewModel::toggleFilter,
-                                    onClearFilters = viewModel::clearFilters,
-                                    modifier = Modifier.padding(horizontal = 4.dp)
-                                )
-
-                                when {
-                                    isSearchActive && state.isSearching -> {
-                                        LoadingView(modifier = Modifier.weight(1f))
-                                    }
-                                    isSearchActive && state.searchError != null -> {
-                                        ErrorView(
-                                            message = state.searchError.orEmpty(),
-                                            onRetry = { viewModel.updateSearchQuery(state.searchQuery) },
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                    }
-                                    isSearchActive -> {
-                                        SearchResultsContent(
-                                            query = state.searchQuery,
-                                            seriesResults = filteredSearchSeries,
-                                            bookResults = filteredSearchBooks,
-                                            activeUrl = state.activeUrl,
-                                            updatingBooks = state.updatingBooks,
-                                            onSeriesClick = onSeriesClick,
-                                            onBookClick = onBookClick,
-                                            onReadStatusClick = handleReadStatusClick,
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                    }
-                                    state.isLoading -> {
-                                        LoadingView(modifier = Modifier.weight(1f))
-                                    }
-                                    state.errorMessage != null -> {
-                                        ErrorView(
-                                            message = state.errorMessage.orEmpty(),
-                                            onRetry = viewModel::loadLibraries,
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                    }
-                                    else -> {
-                                        val deskCols = editorialDeskColumns(detailWidthDp)
-                                        LazyColumn(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .fillMaxWidth(),
-                                            contentPadding = PaddingValues(20.dp),
-                                            verticalArrangement = Arrangement.spacedBy(20.dp)
-                                        ) {
-                                            item {
-                                                EditorialSectionHeader(
-                                                    title = "Continuar leyendo",
-                                                    meta = if (state.inProgressBooks.isNotEmpty()) "${state.inProgressBooks.size} en curso" else null
-                                                )
-                                            }
-                                            item {
-                                                when {
-                                                    state.progressLoading -> LoadingView(
-                                                        modifier = Modifier.fillMaxWidth().height(100.dp)
-                                                    )
-                                                    state.progressError != null -> ErrorView(
-                                                        message = state.progressError.orEmpty(),
-                                                        onRetry = viewModel::loadInProgressBooks,
-                                                        modifier = Modifier.fillMaxWidth().height(160.dp)
-                                                    )
-                                                    state.inProgressBooks.isEmpty() -> Text(
-                                                        text = "No hay libros ni cómics en progreso",
-                                                        style = MaterialTheme.typography.bodyMedium,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                    )
-                                                    else -> {
-                                                        val rows = state.inProgressBooks.chunked(deskCols)
-                                                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                                            rows.forEach { rowBooks ->
-                                                                Row(
-                                                                    modifier = Modifier.fillMaxWidth(),
-                                                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                                                ) {
-                                                                    rowBooks.forEach { book ->
-                                                                        EditorialResumeCard(
-                                                                            book = book,
-                                                                            serverUrl = state.activeUrl,
-                                                                            onClick = { onBookClick(book) },
-                                                                            onDeleteClick = {
-                                                                                if (book.id !in state.updatingBooks) bookToDelete = book
-                                                                            },
-                                                                            readStatusUpdating = book.id in state.updatingBooks,
-                                                                            onReadStatusClick = { completed ->
-                                                                                handleReadStatusClick(book, completed)
-                                                                            },
-                                                                            modifier = Modifier.weight(1f)
-                                                                        )
-                                                                    }
-                                                                    repeat(deskCols - rowBooks.size) {
-                                                                        Spacer(modifier = Modifier.weight(1f))
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-
-                                            item {
-                                                EditorialSectionHeader(
-                                                    title = stringResource(R.string.libraries),
-                                                    meta = "${filteredLibraries.size}"
-                                                )
-                                            }
-
-                                            if (filteredLibraries.isEmpty()) {
-                                                item {
-                                                    Text(
-                                                        text = if (state.libraries.isEmpty()) stringResource(R.string.empty_libraries)
-                                                        else "No hay bibliotecas que coincidan con el filtro seleccionado",
-                                                        style = MaterialTheme.typography.bodyMedium,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                    )
-                                                }
-                                            } else {
-                                                val libraryRows = filteredLibraries.chunked(2)
-                                                items(libraryRows) { rowLibraries ->
-                                                    Row(
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                                    ) {
-                                                        rowLibraries.forEach { library ->
-                                                            LibraryItem(
-                                                                library = library,
-                                                                onClick = { selectedLibraryId = library.id },
-                                                                onEmptyTrash = { libraryToEmptyTrash = library },
-                                                                modifier = Modifier.weight(1f)
-                                                            )
-                                                        }
-                                                        if (rowLibraries.size == 1) {
-                                                            Spacer(modifier = Modifier.weight(1f))
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        } else {
-            // COMPACT (Mobile < 840dp)
-            Scaffold(
-                containerColor = MaterialTheme.colorScheme.background,
-                snackbarHost = { SnackbarHost(snackbarHostState) },
-                topBar = {
-                    CompactEditorialHeader(
-                        activeServerType = state.activeServerType,
-                        libraries = state.libraries,
-                        onOpenServerDialog = { showServerDialog = true },
-                        onRefresh = {
-                            viewModel.loadLibraries()
-                            viewModel.loadInProgressBooks()
-                        },
-                        onEmptyAllTrash = { showEmptyAllDialog = true },
-                        onLogoutClick = { showLogoutDialog = true },
-                        onLibraryPillClick = { library ->
-                            onLibraryClick(library.id, library.name)
-                        },
-                        onAllPillClick = {
-                            compactTab = CompactHomeTab.HOME
-                        },
-                        isAllSelected = compactTab == CompactHomeTab.HOME
-                    )
-                },
-                bottomBar = {
-                    Column {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        NavigationBar(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                            tonalElevation = 0.dp
-                        ) {
-                            CompactHomeTab.entries.forEach { tab ->
-                                NavigationBarItem(
-                                    selected = compactTab == tab,
-                                    onClick = { compactTab = tab },
-                                    icon = {
-                                        Icon(
-                                            imageVector = tab.icon,
-                                            contentDescription = tab.label
-                                        )
-                                    },
-                                    label = {
-                                        Text(
-                                            text = tab.label,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    },
-                                    colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = MaterialTheme.colorScheme.primary,
-                                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                )
-                            }
-                        }
-                    }
-                }
-            ) { innerPadding ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                ) {
-                    when (compactTab) {
-                        CompactHomeTab.HOME -> {
                             when {
-                                state.isLoading -> LoadingView(modifier = Modifier.weight(1f))
-                                state.errorMessage != null -> ErrorView(
-                                    message = state.errorMessage.orEmpty(),
-                                    onRetry = viewModel::loadLibraries,
-                                    modifier = Modifier.weight(1f)
-                                )
+                                state.isLoading -> {
+                                    LoadingView(modifier = Modifier.fillMaxSize())
+                                }
+                                state.errorMessage != null -> {
+                                    ErrorView(
+                                        message = state.errorMessage.orEmpty(),
+                                        onRetry = viewModel::loadLibraries,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
                                 else -> {
+                                    val deskCols = editorialDeskColumns(detailWidthDp)
                                     LazyColumn(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .fillMaxWidth(),
-                                        contentPadding = PaddingValues(16.dp),
-                                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentPadding = PaddingValues(20.dp),
+                                        verticalArrangement = Arrangement.spacedBy(20.dp)
                                     ) {
                                         item {
                                             EditorialSectionHeader(
@@ -635,122 +382,76 @@ fun LibrariesScreen(
                                                     style = MaterialTheme.typography.bodyMedium,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
-                                                else -> LazyRow(
-                                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                                ) {
-                                                    items(state.inProgressBooks, key = { it.id }) { book ->
-                                                        EditorialResumeCard(
-                                                            book = book,
-                                                            serverUrl = state.activeUrl,
-                                                            onClick = { onBookClick(book) },
-                                                            onDeleteClick = {
-                                                                if (book.id !in state.updatingBooks) bookToDelete = book
-                                                            },
-                                                            readStatusUpdating = book.id in state.updatingBooks,
-                                                            onReadStatusClick = { completed ->
-                                                                handleReadStatusClick(book, completed)
-                                                            },
-                                                            modifier = Modifier.width(280.dp)
-                                                        )
+                                                else -> {
+                                                    val rows = state.inProgressBooks.chunked(deskCols)
+                                                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                                        rows.forEach { rowBooks ->
+                                                            Row(
+                                                                modifier = Modifier
+                                                                    .fillMaxWidth()
+                                                                    .height(IntrinsicSize.Max),
+                                                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                                            ) {
+                                                                rowBooks.forEach { book ->
+                                                                    EditorialResumeCard(
+                                                                        book = book,
+                                                                        serverUrl = state.activeUrl,
+                                                                        onClick = { onBookClick(book) },
+                                                                        onDeleteClick = {
+                                                                            if (book.id !in state.updatingBooks) bookToDelete = book
+                                                                        },
+                                                                        readStatusUpdating = book.id in state.updatingBooks,
+                                                                        onReadStatusClick = { completed ->
+                                                                            handleReadStatusClick(book, completed)
+                                                                        },
+                                                                        modifier = Modifier
+                                                                            .weight(1f)
+                                                                            .fillMaxHeight()
+                                                                    )
+                                                                }
+                                                                repeat(deskCols - rowBooks.size) {
+                                                                    Spacer(modifier = Modifier.weight(1f))
+                                                                }
+                                                            }
+                                                        }
                                                     }
                                                 }
                                             }
                                         }
+
                                         item {
                                             EditorialSectionHeader(
                                                 title = stringResource(R.string.libraries),
-                                                meta = "${filteredLibraries.size}"
+                                                meta = "${state.libraries.size}"
                                             )
                                         }
-                                        if (filteredLibraries.isEmpty()) {
+
+                                        if (state.libraries.isEmpty()) {
                                             item {
                                                 Text(
-                                                    text = if (state.libraries.isEmpty()) stringResource(R.string.empty_libraries)
-                                                    else "No hay bibliotecas que coincidan con el filtro seleccionado",
+                                                    text = stringResource(R.string.empty_libraries),
                                                     style = MaterialTheme.typography.bodyMedium,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                             }
-                                        }
-                                        items(filteredLibraries, key = { it.id }) { library ->
-                                            LibraryItem(
-                                                library = library,
-                                                onClick = { onLibraryClick(library.id, library.name) },
-                                                onEmptyTrash = { libraryToEmptyTrash = library }
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        CompactHomeTab.LIBRARIES -> {
-                            FilterChipsRow(
-                                selectedFilters = state.selectedFilters,
-                                onToggleFilter = viewModel::toggleFilter,
-                                onClearFilters = viewModel::clearFilters
-                            )
-                            when {
-                                state.isLoading -> LoadingView(modifier = Modifier.weight(1f))
-                                state.errorMessage != null -> ErrorView(
-                                    message = state.errorMessage.orEmpty(),
-                                    onRetry = viewModel::loadLibraries,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                else -> {
-                                    LazyColumn(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .fillMaxWidth(),
-                                        contentPadding = PaddingValues(16.dp),
-                                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                                    ) {
-                                        if (filteredLibraries.isEmpty()) {
-                                            item {
-                                                EmptyView(
-                                                    message = if (state.libraries.isEmpty()) stringResource(R.string.empty_libraries)
-                                                    else "No hay bibliotecas que coincidan con el filtro seleccionado",
-                                                    modifier = Modifier.fillMaxWidth()
-                                                )
-                                            }
-                                        }
-                                        items(filteredLibraries, key = { it.id }) { library ->
-                                            LibraryItem(
-                                                library = library,
-                                                onClick = { onLibraryClick(library.id, library.name) },
-                                                onEmptyTrash = { libraryToEmptyTrash = library }
-                                            )
-                                        }
-                                        item {
-                                            Surface(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(top = 4.dp)
-                                                    .clickable { showEmptyAllDialog = true },
-                                                shape = RoundedCornerShape(10.dp),
-                                                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                                            ) {
+                                        } else {
+                                            val libraryRows = state.libraries.chunked(2)
+                                            items(libraryRows) { rowLibraries ->
                                                 Row(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .heightIn(min = 48.dp)
-                                                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    modifier = Modifier.fillMaxWidth(),
                                                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                                                 ) {
-                                                    Icon(
-                                                        imageVector = Icons.Default.DeleteSweep,
-                                                        contentDescription = null,
-                                                        tint = MaterialTheme.colorScheme.primary,
-                                                        modifier = Modifier.size(20.dp)
-                                                    )
-                                                    Text(
-                                                        text = stringResource(R.string.empty_trash_all),
-                                                        style = MaterialTheme.typography.bodyMedium,
-                                                        fontWeight = FontWeight.SemiBold,
-                                                        color = MaterialTheme.colorScheme.onSurface
-                                                    )
+                                                    rowLibraries.forEach { library ->
+                                                        LibraryItem(
+                                                            library = library,
+                                                            onClick = { selectedLibraryId = library.id },
+                                                            onEmptyTrash = { libraryToEmptyTrash = library },
+                                                            modifier = Modifier.weight(1f)
+                                                        )
+                                                    }
+                                                    if (rowLibraries.size == 1) {
+                                                        Spacer(modifier = Modifier.weight(1f))
+                                                    }
                                                 }
                                             }
                                         }
@@ -758,49 +459,109 @@ fun LibrariesScreen(
                                 }
                             }
                         }
-
-                        CompactHomeTab.SEARCH -> {
-                            EditorialSearchField(
-                                query = state.searchQuery,
-                                onQueryChange = viewModel::updateSearchQuery,
-                                onClear = viewModel::clearSearch,
+                    }
+                }
+            }
+        } else {
+            // COMPACT (Mobile < 840dp)
+            Scaffold(
+                containerColor = MaterialTheme.colorScheme.background,
+                snackbarHost = { SnackbarHost(snackbarHostState) },
+                topBar = {
+                    CompactEditorialHeader(
+                        activeServerType = state.activeServerType,
+                        onOpenServerDialog = { showServerDialog = true },
+                        onRefresh = {
+                            viewModel.loadLibraries()
+                            viewModel.loadInProgressBooks()
+                        },
+                        onEmptyAllTrash = { showEmptyAllDialog = true },
+                        onLogoutClick = { showLogoutDialog = true }
+                    )
+                }
+            ) { innerPadding ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                ) {
+                    when {
+                        state.isLoading -> LoadingView(modifier = Modifier.weight(1f))
+                        state.errorMessage != null -> ErrorView(
+                            message = state.errorMessage.orEmpty(),
+                            onRetry = viewModel::loadLibraries,
+                            modifier = Modifier.weight(1f)
+                        )
+                        else -> {
+                            LazyColumn(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 10.dp)
-                            )
-                            FilterChipsRow(
-                                selectedFilters = state.selectedFilters,
-                                onToggleFilter = viewModel::toggleFilter,
-                                onClearFilters = viewModel::clearFilters
-                            )
-                            when {
-                                isSearchActive && state.isSearching -> {
-                                    LoadingView(modifier = Modifier.weight(1f))
-                                }
-                                isSearchActive && state.searchError != null -> {
-                                    ErrorView(
-                                        message = state.searchError.orEmpty(),
-                                        onRetry = { viewModel.updateSearchQuery(state.searchQuery) },
-                                        modifier = Modifier.weight(1f)
+                                    .weight(1f)
+                                    .fillMaxWidth(),
+                                contentPadding = PaddingValues(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(16.dp)
+                            ) {
+                                item {
+                                    EditorialSectionHeader(
+                                        title = "Continuar leyendo",
+                                        meta = if (state.inProgressBooks.isNotEmpty()) "${state.inProgressBooks.size} en curso" else null
                                     )
                                 }
-                                isSearchActive -> {
-                                    SearchResultsContent(
-                                        query = state.searchQuery,
-                                        seriesResults = filteredSearchSeries,
-                                        bookResults = filteredSearchBooks,
-                                        activeUrl = state.activeUrl,
-                                        updatingBooks = state.updatingBooks,
-                                        onSeriesClick = onSeriesClick,
-                                        onBookClick = onBookClick,
-                                        onReadStatusClick = handleReadStatusClick,
-                                        modifier = Modifier.weight(1f)
+                                item {
+                                    when {
+                                        state.progressLoading -> LoadingView(
+                                            modifier = Modifier.fillMaxWidth().height(100.dp)
+                                        )
+                                        state.progressError != null -> ErrorView(
+                                            message = state.progressError.orEmpty(),
+                                            onRetry = viewModel::loadInProgressBooks,
+                                            modifier = Modifier.fillMaxWidth().height(160.dp)
+                                        )
+                                        state.inProgressBooks.isEmpty() -> Text(
+                                            text = "No hay libros ni cómics en progreso",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        else -> LazyRow(
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                        ) {
+                                            items(state.inProgressBooks, key = { it.id }) { book ->
+                                                EditorialResumeCard(
+                                                    book = book,
+                                                    serverUrl = state.activeUrl,
+                                                    onClick = { onBookClick(book) },
+                                                    onDeleteClick = {
+                                                        if (book.id !in state.updatingBooks) bookToDelete = book
+                                                    },
+                                                    readStatusUpdating = book.id in state.updatingBooks,
+                                                    onReadStatusClick = { completed ->
+                                                        handleReadStatusClick(book, completed)
+                                                    },
+                                                    modifier = Modifier.width(280.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                                item {
+                                    EditorialSectionHeader(
+                                        title = stringResource(R.string.libraries),
+                                        meta = "${state.libraries.size}"
                                     )
                                 }
-                                else -> {
-                                    EmptyView(
-                                        message = "Busca libros, cómics, autores o colecciones en tu servidor Komga.",
-                                        modifier = Modifier.weight(1f)
+                                if (state.libraries.isEmpty()) {
+                                    item {
+                                        Text(
+                                            text = stringResource(R.string.empty_libraries),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                                items(state.libraries, key = { it.id }) { library ->
+                                    LibraryItem(
+                                        library = library,
+                                        onClick = { onLibraryClick(library.id, library.name) },
+                                        onEmptyTrash = { libraryToEmptyTrash = library }
                                     )
                                 }
                             }
@@ -1039,14 +800,10 @@ private fun RailFooterAction(
 @Composable
 private fun CompactEditorialHeader(
     activeServerType: ServerType,
-    libraries: List<LibraryDto>,
     onOpenServerDialog: () -> Unit,
     onRefresh: () -> Unit,
     onEmptyAllTrash: () -> Unit,
-    onLogoutClick: () -> Unit,
-    onLibraryPillClick: (LibraryDto) -> Unit,
-    onAllPillClick: () -> Unit,
-    isAllSelected: Boolean
+    onLogoutClick: () -> Unit
 ) {
     var showMenu by remember { mutableStateOf(false) }
 
@@ -1161,170 +918,7 @@ private fun CompactEditorialHeader(
             }
         }
 
-        // Horizontal library pills
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            LibraryPill(
-                label = "Todas",
-                selected = isAllSelected,
-                onClick = onAllPillClick
-            )
-            libraries.forEach { library ->
-                LibraryPill(
-                    label = library.name,
-                    selected = false,
-                    onClick = { onLibraryPillClick(library) }
-                )
-            }
-        }
-
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    }
-}
-
-@Composable
-private fun LibraryPill(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    Surface(
-        modifier = Modifier
-            .heightIn(min = 36.dp)
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(999.dp),
-        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.background,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-        )
-    ) {
-        Box(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@Composable
-private fun EditorialSearchField(
-    query: String,
-    onQueryChange: (String) -> Unit,
-    onClear: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    OutlinedTextField(
-        value = query,
-        onValueChange = onQueryChange,
-        modifier = modifier,
-        placeholder = { Text("Buscar libros, cómics, autores, colecciones...") },
-        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-        trailingIcon = {
-            if (query.isNotEmpty()) {
-                IconButton(onClick = onClear) {
-                    Icon(Icons.Default.Close, contentDescription = "Limpiar búsqueda")
-                }
-            }
-        },
-        singleLine = true,
-        shape = RoundedCornerShape(10.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-            focusedBorderColor = MaterialTheme.colorScheme.primary
-        )
-    )
-}
-
-@Composable
-private fun SearchResultsContent(
-    query: String,
-    seriesResults: List<com.sunvader.komgasun.data.model.SeriesDto>,
-    bookResults: List<BookDto>,
-    activeUrl: String,
-    updatingBooks: Set<String>,
-    onSeriesClick: (seriesId: String, seriesTitle: String, libraryId: String) -> Unit,
-    onBookClick: (BookDto) -> Unit,
-    onReadStatusClick: (BookDto, Boolean) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    LazyColumn(
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        if (seriesResults.isEmpty() && bookResults.isEmpty()) {
-            item {
-                Text(
-                    text = "No se encontraron resultados para '${query.trim()}'",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-        if (seriesResults.isNotEmpty()) {
-            item {
-                Text(
-                    text = "Series y colecciones (${seriesResults.size})",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-            }
-            item {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(seriesResults, key = { it.id }) { series ->
-                        val title = series.metadata.title.ifBlank { series.name }
-                        SeriesGridItem(
-                            series = series,
-                            serverUrl = activeUrl,
-                            onClick = { onSeriesClick(series.id, title, series.libraryId) },
-                            onDeleteClick = { },
-                            modifier = Modifier.width(150.dp)
-                        )
-                    }
-                }
-            }
-        }
-        if (bookResults.isNotEmpty()) {
-            item {
-                Text(
-                    text = "Libros y cómics (${bookResults.size})",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-            }
-            item {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(bookResults, key = { it.id }) { book ->
-                        BookGridItem(
-                            book = book,
-                            serverUrl = activeUrl,
-                            onClick = { onBookClick(book) },
-                            onDeleteClick = { },
-                            readStatusUpdating = book.id in updatingBooks,
-                            onReadStatusClick = { completed -> onReadStatusClick(book, completed) },
-                            modifier = Modifier.width(150.dp)
-                        )
-                    }
-                }
-            }
-        }
     }
 }
 

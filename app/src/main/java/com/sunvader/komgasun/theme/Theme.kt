@@ -2,7 +2,9 @@ package com.sunvader.komgasun.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -10,21 +12,31 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+
+private val EditorialShapes =
+  Shapes(
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(7.dp),
+    medium = RoundedCornerShape(10.dp),
+    large = RoundedCornerShape(14.dp),
+    extraLarge = RoundedCornerShape(18.dp),
+  )
 
 private val DarkColorScheme =
   darkColorScheme(
-    primary = SlateBlue80,
-    onPrimary = SlateBlue20,
-    primaryContainer = SlateBlue30,
-    onPrimaryContainer = SlateBlue90,
-    secondary = MutedSlate80,
-    onSecondary = MutedSlate20,
-    secondaryContainer = MutedSlate30,
-    onSecondaryContainer = MutedSlate90,
-    tertiary = SoftMauve80,
-    onTertiary = SoftMauve20,
-    tertiaryContainer = SoftMauve30,
-    onTertiaryContainer = SoftMauve90,
+    primary = EditorialVermilion80,
+    onPrimary = EditorialVermilion20,
+    primaryContainer = EditorialVermilion30,
+    onPrimaryContainer = EditorialVermilion90,
+    secondary = EditorialForest80,
+    onSecondary = EditorialForest20,
+    secondaryContainer = EditorialForest30,
+    onSecondaryContainer = EditorialForest90,
+    tertiary = EditorialOchre80,
+    onTertiary = EditorialOchre20,
+    tertiaryContainer = EditorialOchre30,
+    onTertiaryContainer = EditorialOchre90,
     background = DarkBackground,
     onBackground = DarkOnBackground,
     surface = DarkSurface,
@@ -40,18 +52,18 @@ private val DarkColorScheme =
 
 private val LightColorScheme =
   lightColorScheme(
-    primary = SlateBlue40,
+    primary = EditorialVermilion40,
     onPrimary = Color.White,
-    primaryContainer = SlateBlue90,
-    onPrimaryContainer = SlateBlue10,
-    secondary = MutedSlate40,
+    primaryContainer = EditorialVermilion90,
+    onPrimaryContainer = EditorialVermilion10,
+    secondary = EditorialForest40,
     onSecondary = Color.White,
-    secondaryContainer = MutedSlate90,
-    onSecondaryContainer = MutedSlate10,
-    tertiary = SoftMauve40,
+    secondaryContainer = EditorialForest90,
+    onSecondaryContainer = EditorialForest10,
+    tertiary = EditorialOchre40,
     onTertiary = Color.White,
-    tertiaryContainer = SoftMauve90,
-    onTertiaryContainer = SoftMauve10,
+    tertiaryContainer = EditorialOchre90,
+    onTertiaryContainer = EditorialOchre10,
     background = LightBackground,
     onBackground = LightOnBackground,
     surface = LightSurface,
@@ -66,7 +78,7 @@ private val LightColorScheme =
   )
 
 /**
- * Aplica al contenido la paleta de la aplicación y su tipografía Material.
+ * Aplica al contenido la paleta editorial de la aplicación, sus formas y su tipografía Material.
  *
  * [darkTheme] sigue el modo del sistema por defecto. Si [dynamicColor] está activado,
  * usa los colores del dispositivo en Android 12 o posterior; en versiones anteriores
@@ -90,5 +102,10 @@ fun MyApplicationTheme(
       else -> LightColorScheme
     }
 
-  MaterialTheme(colorScheme = colorScheme, typography = Typography, content = content)
+  MaterialTheme(
+    colorScheme = colorScheme,
+    typography = Typography,
+    shapes = EditorialShapes,
+    content = content,
+  )
 }

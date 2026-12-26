@@ -1,5 +1,7 @@
 package com.sunvader.komgasun.ui.series
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,10 +37,12 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -75,6 +79,8 @@ import com.sunvader.komgasun.data.model.matchesFilters
 import com.sunvader.komgasun.data.model.matchesSearch
 import com.sunvader.komgasun.data.model.sortedByOrder
 import com.sunvader.komgasun.data.remote.KomgaApiClient
+import com.sunvader.komgasun.theme.EditorialBadgeDark
+import com.sunvader.komgasun.theme.EditorialBadgeInk
 import com.sunvader.komgasun.ui.common.EmptyView
 import com.sunvader.komgasun.ui.common.ErrorView
 import com.sunvader.komgasun.ui.common.FilterChipsRow
@@ -95,6 +101,7 @@ fun SeriesScreen(
     onSeriesClick: (seriesId: String, seriesTitle: String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    showTopBar: Boolean = true,
     viewModel: SeriesViewModel = viewModel(key = libraryId) { SeriesViewModel(libraryId) }
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -186,77 +193,84 @@ fun SeriesScreen(
 
     Scaffold(
         modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = libraryName.ifBlank { stringResource(R.string.series) },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.close)
-                        )
-                    }
-                },
-                actions = {
-                    if (state.sortOrder == SeriesSortOrder.RANDOM) {
-                        IconButton(onClick = viewModel::reshuffle) {
-                            Icon(
-                                Icons.Default.Shuffle,
-                                contentDescription = "Reordenar aleatoriamente"
+            if (showTopBar) {
+                Column {
+                    TopAppBar(
+                        title = {
+                            Text(
+                                text = libraryName.ifBlank { stringResource(R.string.series) },
+                                style = MaterialTheme.typography.titleLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
-                        }
-                    }
-
-                    Box {
-                        IconButton(onClick = { showSortMenu = true }) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.Sort,
-                                contentDescription = "Ordenar"
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = showSortMenu,
-                            onDismissRequest = { showSortMenu = false }
-                        ) {
-                            SeriesSortOrder.entries.forEach { order ->
-                                val isSelected = state.sortOrder == order
-                                DropdownMenuItem(
-                                    text = { Text(order.label) },
-                                    onClick = {
-                                        viewModel.setSortOrder(order)
-                                        showSortMenu = false
-                                    },
-                                    trailingIcon = if (isSelected) {
-                                        { Icon(Icons.Default.Check, contentDescription = null) }
-                                    } else null
+                        },
+                        navigationIcon = {
+                            IconButton(onClick = onBack) {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = stringResource(R.string.close)
                                 )
                             }
-                        }
-                    }
+                        },
+                        actions = {
+                            if (state.sortOrder == SeriesSortOrder.RANDOM) {
+                                IconButton(onClick = viewModel::reshuffle) {
+                                    Icon(
+                                        Icons.Default.Shuffle,
+                                        contentDescription = "Reordenar aleatoriamente"
+                                    )
+                                }
+                            }
 
-                    IconButton(onClick = { showEmptyTrashDialog = true }) {
-                        Icon(
-                            Icons.Default.DeleteSweep,
-                            contentDescription = stringResource(R.string.empty_trash)
+                            Box {
+                                IconButton(onClick = { showSortMenu = true }) {
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.Sort,
+                                        contentDescription = "Ordenar"
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = showSortMenu,
+                                    onDismissRequest = { showSortMenu = false }
+                                ) {
+                                    SeriesSortOrder.entries.forEach { order ->
+                                        val isSelected = state.sortOrder == order
+                                        DropdownMenuItem(
+                                            text = { Text(order.label) },
+                                            onClick = {
+                                                viewModel.setSortOrder(order)
+                                                showSortMenu = false
+                                            },
+                                            trailingIcon = if (isSelected) {
+                                                { Icon(Icons.Default.Check, contentDescription = null) }
+                                            } else null
+                                        )
+                                    }
+                                }
+                            }
+
+                            IconButton(onClick = { showEmptyTrashDialog = true }) {
+                                Icon(
+                                    Icons.Default.DeleteSweep,
+                                    contentDescription = stringResource(R.string.empty_trash)
+                                )
+                            }
+
+                            IconButton(onClick = viewModel::loadSeries) {
+                                Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.retry))
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            titleContentColor = MaterialTheme.colorScheme.onSurface
                         )
-                    }
-
-                    IconButton(onClick = viewModel::loadSeries) {
-                        Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.retry))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface
-                )
-            )
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                }
+            }
         }
     ) { innerPadding ->
         Column(
@@ -264,6 +278,79 @@ fun SeriesScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            if (!showTopBar) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = libraryName.ifBlank { stringResource(R.string.series) },
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "${filteredSeries.size} ${stringResource(R.string.series).lowercase()}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (state.sortOrder == SeriesSortOrder.RANDOM) {
+                            IconButton(onClick = viewModel::reshuffle) {
+                                Icon(
+                                    Icons.Default.Shuffle,
+                                    contentDescription = "Reordenar aleatoriamente"
+                                )
+                            }
+                        }
+
+                        Box {
+                            IconButton(onClick = { showSortMenu = true }) {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.Sort,
+                                    contentDescription = "Ordenar"
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = showSortMenu,
+                                onDismissRequest = { showSortMenu = false }
+                            ) {
+                                SeriesSortOrder.entries.forEach { order ->
+                                    val isSelected = state.sortOrder == order
+                                    DropdownMenuItem(
+                                        text = { Text(order.label) },
+                                        onClick = {
+                                            viewModel.setSortOrder(order)
+                                            showSortMenu = false
+                                        },
+                                        trailingIcon = if (isSelected) {
+                                            { Icon(Icons.Default.Check, contentDescription = null) }
+                                        } else null
+                                    )
+                                }
+                            }
+                        }
+
+                        IconButton(onClick = { showEmptyTrashDialog = true }) {
+                            Icon(
+                                Icons.Default.DeleteSweep,
+                                contentDescription = stringResource(R.string.empty_trash)
+                            )
+                        }
+
+                        IconButton(onClick = viewModel::loadSeries) {
+                            Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.retry))
+                        }
+                    }
+                }
+            }
+
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
@@ -280,7 +367,13 @@ fun SeriesScreen(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(10.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                    focusedBorderColor = MaterialTheme.colorScheme.primary
+                )
             )
 
             FilterChipsRow(
@@ -362,17 +455,20 @@ fun SeriesGridItem(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-        )
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(2f / 3f)
-                    .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
+                    .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 if (thumbnailUrl.isNotBlank()) {
                     AsyncImage(
@@ -387,15 +483,17 @@ fun SeriesGridItem(
                 }
 
                 Surface(
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-                    shape = RoundedCornerShape(topStart = 8.dp),
-                    modifier = Modifier.align(Alignment.BottomEnd)
+                    color = EditorialBadgeDark,
+                    shape = RoundedCornerShape(4.dp),
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(6.dp)
                 ) {
                     Text(
                         text = "${series.booksCount} ${stringResource(R.string.books).lowercase()}",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = EditorialBadgeInk,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                     )
                 }
@@ -403,7 +501,7 @@ fun SeriesGridItem(
                 // Read / Availability status badge
                 val statusText: String? = when {
                     series.deleted || series.unavailable -> "No disponible"
-                    series.booksReadCount == series.booksCount && series.booksCount > 0 -> "Leído"
+                    series.booksReadCount == series.booksCount && series.booksCount > 0 -> "✓ Leído"
                     series.booksInProgressCount > 0 -> "En progreso"
                     series.booksUnreadCount > 0 && series.booksReadCount == 0 -> "Sin leer"
                     else -> null
@@ -412,26 +510,28 @@ fun SeriesGridItem(
                 if (statusText != null) {
                     val badgeColor = when (statusText) {
                         "No disponible" -> MaterialTheme.colorScheme.errorContainer
-                        "Leído" -> MaterialTheme.colorScheme.primaryContainer
-                        "En progreso" -> MaterialTheme.colorScheme.tertiaryContainer
-                        else -> MaterialTheme.colorScheme.surfaceVariant
+                        "✓ Leído" -> MaterialTheme.colorScheme.secondary
+                        "En progreso" -> MaterialTheme.colorScheme.primary
+                        else -> EditorialBadgeDark
                     }
                     val textColor = when (statusText) {
                         "No disponible" -> MaterialTheme.colorScheme.onErrorContainer
-                        "Leído" -> MaterialTheme.colorScheme.onPrimaryContainer
-                        "En progreso" -> MaterialTheme.colorScheme.onTertiaryContainer
-                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        "✓ Leído" -> MaterialTheme.colorScheme.onSecondary
+                        "En progreso" -> MaterialTheme.colorScheme.onPrimary
+                        else -> EditorialBadgeInk
                     }
 
                     Surface(
-                        color = badgeColor.copy(alpha = 0.9f),
-                        shape = RoundedCornerShape(bottomEnd = 8.dp),
-                        modifier = Modifier.align(Alignment.TopStart)
+                        color = badgeColor,
+                        shape = RoundedCornerShape(4.dp),
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(6.dp)
                     ) {
                         Text(
                             text = statusText,
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Bold,
                             color = textColor,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
@@ -442,13 +542,13 @@ fun SeriesGridItem(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 8.dp, end = 2.dp, top = 6.dp, bottom = 6.dp),
+                    .padding(start = 10.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)

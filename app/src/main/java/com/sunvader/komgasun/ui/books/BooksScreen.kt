@@ -1,6 +1,11 @@
 package com.sunvader.komgasun.ui.books
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.material3.HorizontalDivider
+import com.sunvader.komgasun.theme.EditorialBadgeDark
+import com.sunvader.komgasun.theme.EditorialBadgeInk
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -64,9 +69,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.sunvader.komgasun.R
 import com.sunvader.komgasun.data.model.BookDto
-import com.sunvader.komgasun.data.model.BookType
 import com.sunvader.komgasun.data.model.ItemFilter
-import com.sunvader.komgasun.data.model.detectBookType
 import com.sunvader.komgasun.data.model.formatBadge
 import com.sunvader.komgasun.data.model.matchesFilters
 import com.sunvader.komgasun.data.model.sortedByNumbering
@@ -218,68 +221,73 @@ fun BooksScreen(
 
     Scaffold(
         modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = seriesTitle.ifBlank { stringResource(R.string.books) },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.close)
+            Column {
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = seriesTitle.ifBlank { stringResource(R.string.books) },
+                            style = MaterialTheme.typography.titleLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
-                    }
-                },
-                actions = {
-                    if (libraryId.isNotBlank()) {
-                        IconButton(onClick = { showEmptyTrashDialog = true }) {
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
                             Icon(
-                                Icons.Default.DeleteSweep,
-                                contentDescription = stringResource(R.string.empty_trash)
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.close)
                             )
                         }
-                    }
-
-                    Box {
-                        IconButton(onClick = { showTopMenu = true }) {
-                            Icon(
-                                Icons.Default.MoreVert,
-                                contentDescription = "Opciones"
-                            )
+                    },
+                    actions = {
+                        if (libraryId.isNotBlank()) {
+                            IconButton(onClick = { showEmptyTrashDialog = true }) {
+                                Icon(
+                                    Icons.Default.DeleteSweep,
+                                    contentDescription = stringResource(R.string.empty_trash)
+                                )
+                            }
                         }
 
-                        DropdownMenu(
-                            expanded = showTopMenu,
-                            onDismissRequest = { showTopMenu = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.delete_series), color = MaterialTheme.colorScheme.error) },
-                                leadingIcon = {
-                                    Icon(Icons.Default.DeleteForever, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                                },
-                                onClick = {
-                                    showTopMenu = false
-                                    showDeleteSeriesDialog = true
-                                }
-                            )
-                        }
-                    }
+                        Box {
+                            IconButton(onClick = { showTopMenu = true }) {
+                                Icon(
+                                    Icons.Default.MoreVert,
+                                    contentDescription = "Opciones"
+                                )
+                            }
 
-                    IconButton(onClick = viewModel::loadBooks) {
-                        Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.retry))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface
+                            DropdownMenu(
+                                expanded = showTopMenu,
+                                onDismissRequest = { showTopMenu = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.delete_series), color = MaterialTheme.colorScheme.error) },
+                                    leadingIcon = {
+                                        Icon(Icons.Default.DeleteForever, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                                    },
+                                    onClick = {
+                                        showTopMenu = false
+                                        showDeleteSeriesDialog = true
+                                    }
+                                )
+                            }
+                        }
+
+                        IconButton(onClick = viewModel::loadBooks) {
+                            Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.retry))
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        titleContentColor = MaterialTheme.colorScheme.onSurface
+                    )
                 )
-            )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
         }
     ) { innerPadding ->
         Column(
@@ -375,28 +383,25 @@ fun BookGridItem(
     val readingStatus = book.readingStatus()
     val coverPages = book.coverPageCount()
     val badgeText = book.formatBadge()
-    val badgeColor = when (book.detectBookType()) {
-        BookType.PDF -> MaterialTheme.colorScheme.error
-        BookType.EPUB -> MaterialTheme.colorScheme.tertiary
-        BookType.COMIC -> MaterialTheme.colorScheme.primary
-        BookType.UNKNOWN -> MaterialTheme.colorScheme.secondary
-    }
 
     Card(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-        )
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(2f / 3f)
-                    .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
+                    .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 if (thumbnailUrl.isNotBlank()) {
                     AsyncImage(
@@ -410,17 +415,17 @@ fun BookGridItem(
                     )
                 }
 
-                // Top format badge (CBZ, CBR, PDF, EPUB)
+                // Top-left editorial format tag (CBZ, CBR, PDF, EPUB)
                 Surface(
-                    color = badgeColor,
-                    shape = RoundedCornerShape(bottomEnd = 8.dp),
-                    modifier = Modifier.align(Alignment.TopStart)
+                    color = EditorialBadgeDark,
+                    shape = RoundedCornerShape(4.dp),
+                    modifier = Modifier.align(Alignment.TopStart).padding(6.dp)
                 ) {
                     Text(
                         text = badgeText,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.surface,
+                        color = EditorialBadgeInk,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                     )
                 }
@@ -428,43 +433,46 @@ fun BookGridItem(
                 // Bottom page count
                 if (coverPages != null) {
                     Surface(
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-                        shape = RoundedCornerShape(topStart = 8.dp),
+                        color = EditorialBadgeDark,
+                        shape = RoundedCornerShape(4.dp),
                         modifier = Modifier.align(Alignment.BottomEnd)
-                            .padding(bottom = if (readingStatus.fraction != null) 6.dp else 0.dp)
+                            .padding(
+                                end = 6.dp,
+                                bottom = if (readingStatus.fraction != null) 10.dp else 6.dp
+                            )
                     ) {
                         Text(
                             text = "$coverPages p.",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = EditorialBadgeInk,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }
                 }
 
-                // Separate row below the format badge prevents collisions on narrow covers.
+                // Top-right read badge in archival forest green
                 readingStatus.readBadge?.let { label ->
                     Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.align(Alignment.TopEnd).padding(top = 28.dp, end = 4.dp)
+                        color = MaterialTheme.colorScheme.secondary,
+                        shape = RoundedCornerShape(4.dp),
+                        modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)
                     ) {
                         Text(
                             text = label,
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                            color = MaterialTheme.colorScheme.onSecondary,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }
                 }
                 readingStatus.fraction?.let { fraction ->
                     LinearProgressIndicator(
                         progress = { fraction },
-                        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(6.dp),
+                        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(4.dp),
                         color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.surface,
+                        trackColor = EditorialBadgeDark,
                         gapSize = 0.dp,
                         drawStopIndicator = {}
                     )
@@ -474,14 +482,14 @@ fun BookGridItem(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 8.dp, end = 2.dp, top = 6.dp, bottom = 6.dp),
+                    .padding(start = 10.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -489,8 +497,8 @@ fun BookGridItem(
                     readingStatus.detail?.let { detail ->
                         Text(
                             text = detail,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     if (readingStatus.unavailable) {

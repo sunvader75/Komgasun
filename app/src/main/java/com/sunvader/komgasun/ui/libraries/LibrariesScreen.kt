@@ -33,6 +33,7 @@ import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material.icons.filled.Wifi
@@ -44,6 +45,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -75,6 +77,7 @@ import com.sunvader.komgasun.R
 import com.sunvader.komgasun.data.model.BookDto
 import com.sunvader.komgasun.data.model.LibraryDto
 import com.sunvader.komgasun.data.model.ServerType
+import com.sunvader.komgasun.data.model.ThemeMode
 import com.sunvader.komgasun.ui.common.EditorialBookmarkMark
 import com.sunvader.komgasun.ui.common.EditorialLayoutMode
 import com.sunvader.komgasun.ui.common.EditorialResumeCard
@@ -118,6 +121,7 @@ fun LibrariesScreen(
     var libraryToEmptyTrash by remember { mutableStateOf<LibraryDto?>(null) }
     var showEmptyAllDialog by remember { mutableStateOf(false) }
     var showServerDialog by remember { mutableStateOf(false) }
+    var showThemeDialog by remember { mutableStateOf(false) }
     var showLogoutDialog by remember { mutableStateOf(false) }
     var selectedLibraryId by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -267,6 +271,57 @@ fun LibrariesScreen(
         )
     }
 
+    if (showThemeDialog) {
+        AlertDialog(
+            onDismissRequest = { showThemeDialog = false },
+            title = {
+                Text(
+                    text = "Tema de la aplicación",
+                    style = MaterialTheme.typography.titleLarge
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    ThemeMode.entries.forEach { mode ->
+                        val selected = state.themeMode == mode
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable {
+                                    viewModel.setThemeMode(mode)
+                                    showThemeDialog = false
+                                }
+                                .padding(horizontal = 4.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            RadioButton(
+                                selected = selected,
+                                onClick = null
+                            )
+                            Text(
+                                text = mode.label,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showThemeDialog = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
+
     if (showLogoutDialog) {
         AlertDialog(
             onDismissRequest = { showLogoutDialog = false },
@@ -316,9 +371,11 @@ fun LibrariesScreen(
                         selectedLibraryId = selectedLibrary?.id,
                         activeServerType = state.activeServerType,
                         activeUrl = state.activeUrl,
+                        themeMode = state.themeMode,
                         onSelectAllLibraries = { selectedLibraryId = null },
                         onSelectLibrary = { selectedLibraryId = it.id },
                         onOpenServerDialog = { showServerDialog = true },
+                        onOpenThemeDialog = { showThemeDialog = true },
                         onSync = {
                             viewModel.loadLibraries()
                             viewModel.loadInProgressBooks()
@@ -470,7 +527,9 @@ fun LibrariesScreen(
                 topBar = {
                     CompactEditorialHeader(
                         activeServerType = state.activeServerType,
+                        themeMode = state.themeMode,
                         onOpenServerDialog = { showServerDialog = true },
+                        onOpenThemeDialog = { showThemeDialog = true },
                         onRefresh = {
                             viewModel.loadLibraries()
                             viewModel.loadInProgressBooks()
@@ -579,9 +638,11 @@ private fun EditorialTabletRail(
     selectedLibraryId: String?,
     activeServerType: ServerType,
     activeUrl: String,
+    themeMode: ThemeMode,
     onSelectAllLibraries: () -> Unit,
     onSelectLibrary: (LibraryDto) -> Unit,
     onOpenServerDialog: () -> Unit,
+    onOpenThemeDialog: () -> Unit,
     onSync: () -> Unit,
     onEmptyAllTrash: () -> Unit,
     onLogoutClick: () -> Unit,
@@ -710,6 +771,11 @@ private fun EditorialTabletRail(
         )
 
         RailFooterAction(
+            icon = Icons.Default.Palette,
+            label = "Tema · ${themeMode.label}",
+            onClick = onOpenThemeDialog
+        )
+        RailFooterAction(
             icon = Icons.Default.Refresh,
             label = "Sincronizar con Komga",
             onClick = onSync
@@ -800,7 +866,9 @@ private fun RailFooterAction(
 @Composable
 private fun CompactEditorialHeader(
     activeServerType: ServerType,
+    themeMode: ThemeMode,
     onOpenServerDialog: () -> Unit,
+    onOpenThemeDialog: () -> Unit,
     onRefresh: () -> Unit,
     onEmptyAllTrash: () -> Unit,
     onLogoutClick: () -> Unit
@@ -888,6 +956,16 @@ private fun CompactEditorialHeader(
                         onClick = {
                             showMenu = false
                             onOpenServerDialog()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Tema · ${themeMode.label}") },
+                        leadingIcon = {
+                            Icon(Icons.Default.Palette, contentDescription = null)
+                        },
+                        onClick = {
+                            showMenu = false
+                            onOpenThemeDialog()
                         }
                     )
                     DropdownMenuItem(

@@ -12,6 +12,7 @@ import com.sunvader.komgasun.data.model.ItemFilter
 import com.sunvader.komgasun.data.model.SeriesSortOrder
 import com.sunvader.komgasun.data.model.ServerConfig
 import com.sunvader.komgasun.data.model.ServerType
+import com.sunvader.komgasun.data.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
@@ -42,6 +43,7 @@ class PreferencesManager(
         val KEY_SERIES_FILTER = stringPreferencesKey("series_filter")
         val KEY_BOOKS_FILTER = stringPreferencesKey("books_filter")
         val KEY_SERIES_SORT = stringPreferencesKey("series_sort")
+        private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
     }
 
     /** Recorta espacios y una barra final; añade HTTP si falta el esquema, sin validar la URL. */
@@ -152,6 +154,10 @@ class PreferencesManager(
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
         .map { SeriesSortOrder.fromName(it[KEY_SERIES_SORT]) }
 
+    val themeModeFlow: Flow<ThemeMode> = store.data
+        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+        .map { ThemeMode.fromStoredValue(it[KEY_THEME_MODE]) }
+
     suspend fun saveLibrariesFilter(filters: Set<ItemFilter>) {
         store.edit { preferences ->
             preferences[KEY_LIBRARIES_FILTER] = filters.joinToString(",") { it.name }
@@ -173,6 +179,12 @@ class PreferencesManager(
     suspend fun saveSeriesSort(order: SeriesSortOrder) {
         store.edit { preferences ->
             preferences[KEY_SERIES_SORT] = order.name
+        }
+    }
+
+    suspend fun saveThemeMode(mode: ThemeMode) {
+        store.edit { preferences ->
+            preferences[KEY_THEME_MODE] = mode.name
         }
     }
 

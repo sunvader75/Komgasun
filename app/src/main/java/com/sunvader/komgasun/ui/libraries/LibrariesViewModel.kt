@@ -8,6 +8,7 @@ import com.sunvader.komgasun.data.model.ItemFilter
 import com.sunvader.komgasun.data.model.LibraryDto
 import com.sunvader.komgasun.data.model.SeriesDto
 import com.sunvader.komgasun.data.model.ServerType
+import com.sunvader.komgasun.data.model.ThemeMode
 import com.sunvader.komgasun.data.repository.KomgaRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -36,7 +37,8 @@ data class LibrariesUiState(
     val isSearching: Boolean = false,
     val searchSeriesResults: List<SeriesDto> = emptyList(),
     val searchBookResults: List<BookDto> = emptyList(),
-    val searchError: String? = null
+    val searchError: String? = null,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM
 )
 
 class LibrariesViewModel(
@@ -74,7 +76,20 @@ class LibrariesViewModel(
                 _uiState.update { it.copy(activeUrl = config?.serverUrl ?: "") }
             }
         }
+        viewModelScope.launch {
+            repository.preferencesManager.themeModeFlow.collect { mode ->
+                _uiState.update { it.copy(themeMode = mode) }
+            }
+        }
         loadLibraries()
+    }
+
+    /** Publica y persiste el modo de tema seleccionado para toda la aplicación. */
+    fun setThemeMode(mode: ThemeMode) {
+        _uiState.update { it.copy(themeMode = mode) }
+        viewModelScope.launch {
+            repository.preferencesManager.saveThemeMode(mode)
+        }
     }
 
     /** Alterna un filtro o borra todos si se elige [ItemFilter.ALL]. */
